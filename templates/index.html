@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZOF Solver - Zero of Functions</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔢 Zero of Functions (ZOF) Solver</h1>
+            <p>Numerical methods for finding roots of nonlinear equations</p>
+        </header>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h2>Input Parameters</h2>
+                
+                <form id="solverForm">
+                    <!-- Method Selection -->
+                    <div class="form-group">
+                        <label for="method">Select Method:</label>
+                        <select id="method" name="method" required>
+                            <option value="">-- Choose a method --</option>
+                            <option value="bisection">Bisection Method</option>
+                            <option value="regula_falsi">Regula Falsi (False Position)</option>
+                            <option value="secant">Secant Method</option>
+                            <option value="newton_raphson">Newton-Raphson Method</option>
+                            <option value="fixed_point">Fixed Point Iteration</option>
+                            <option value="modified_secant">Modified Secant Method</option>
+                        </select>
+                    </div>
+
+                    <!-- Function Input -->
+                    <div class="form-group" id="functionGroup">
+                        <label for="function" id="functionLabel">Enter f(x):</label>
+                        <input type="text" id="function" name="function" 
+                               placeholder="e.g., x**3 - 2*x - 5" required>
+                        <small id="functionHint">Use Python syntax: **, sqrt(), sin(), cos(), exp(), log()</small>
+                    </div>
+
+                    <!-- Common Parameters -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tolerance">Tolerance:</label>
+                            <input type="number" id="tolerance" name="tolerance" 
+                                   value="0.000001" step="any" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="max_iterations">Max Iterations:</label>
+                            <input type="number" id="max_iterations" name="max_iterations" 
+                                   value="100" min="1" required>
+                        </div>
+                    </div>
+
+                    <!-- Method-specific Parameters -->
+                    <div id="methodParams"></div>
+
+                    <button type="submit" class="btn-primary">Calculate Root</button>
+                    <button type="button" class="btn-secondary" onclick="resetForm()">Reset</button>
+                </form>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <h2>Results</h2>
+                
+                <div class="result-summary" id="resultSummary"></div>
+                
+                <div class="iterations-table" id="iterationsTable"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>CSC431 - Numerical Methods Project | Covenant University</p>
+        </footer>
+    </div>
+
+    <script>
+        // Method-specific parameter templates
+        const methodParams = {
+            bisection: `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="a">Left endpoint (a):</label>
+                        <input type="number" id="a" name="a" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="b">Right endpoint (b):</label>
+                        <input type="number" id="b" name="b" step="any" required>
+                    </div>
+                </div>
+            `,
+            regula_falsi: `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="a">Left endpoint (a):</label>
+                        <input type="number" id="a" name="a" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="b">Right endpoint (b):</label>
+                        <input type="number" id="b" name="b" step="any" required>
+                    </div>
+                </div>
+            `,
+            secant: `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="x0">First guess (x₀):</label>
+                        <input type="number" id="x0" name="x0" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="x1">Second guess (x₁):</label>
+                        <input type="number" id="x1" name="x1" step="any" required>
+                    </div>
+                </div>
+            `,
+            newton_raphson: `
+                <div class="form-group">
+                    <label for="x0">Initial guess (x₀):</label>
+                    <input type="number" id="x0" name="x0" step="any" required>
+                </div>
+            `,
+            fixed_point: `
+                <div class="form-group">
+                    <label for="x0">Initial guess (x₀):</label>
+                    <input type="number" id="x0" name="x0" step="any" required>
+                </div>
+            `,
+            modified_secant: `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="x0">Initial guess (x₀):</label>
+                        <input type="number" id="x0" name="x0" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="delta">Delta (δ):</label>
+                        <input type="number" id="delta" name="delta" value="0.01" step="any" required>
+                    </div>
+                </div>
+            `
+        };
+
+        // Update form based on selected method
+        document.getElementById('method').addEventListener('change', function() {
+            const method = this.value;
+            const paramsDiv = document.getElementById('methodParams');
+            const functionLabel = document.getElementById('functionLabel');
+            const functionHint = document.getElementById('functionHint');
+            
+            if (method === 'fixed_point') {
+                functionLabel.textContent = 'Enter g(x):';
+                functionHint.textContent = 'For x = g(x). Example: sqrt(10/(4+x))';
+            } else {
+                functionLabel.textContent = 'Enter f(x):';
+                functionHint.textContent = 'Use Python syntax: **, sqrt(), sin(), cos(), exp(), log()';
+            }
+            
+            if (method && methodParams[method]) {
+                paramsDiv.innerHTML = methodParams[method];
+            } else {
+                paramsDiv.innerHTML = '';
+            }
+        });
+
+        // Handle form submission
+        document.getElementById('solverForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData.entries());
+            
+            // Show loading state
+            const resultsSection = document.getElementById('resultsSection');
+            const resultSummary = document.getElementById('resultSummary');
+            resultsSection.style.display = 'block';
+            resultSummary.innerHTML = '<div class="loading">Calculating...</div>';
+            
+            try {
+                const response = await fetch('/solve', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    displayResults(result, data.method);
+                } else {
+                    resultSummary.innerHTML = `<div class="error">Error: ${result.error}</div>`;
+                }
+            } catch (error) {
+                resultSummary.innerHTML = `<div class="error">Network error: ${error.message}</div>`;
+            }
+        });
+
+        function displayResults(result, method) {
+            const resultSummary = document.getElementById('resultSummary');
+            const iterationsTable = document.getElementById('iterationsTable');
+            
+            // Display summary
+            if (result.success) {
+                resultSummary.innerHTML = `
+                    <div class="success">
+                        <h3>✓ Root Found Successfully!</h3>
+                        <div class="result-details">
+                            <p><strong>Estimated Root:</strong> ${result.root}</p>
+                            ${result.f_root ? `<p><strong>f(root):</strong> ${result.f_root}</p>` : ''}
+                            <p><strong>Final Error:</strong> ${result.error}</p>
+                            <p><strong>Iterations:</strong> ${result.iterations}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultSummary.innerHTML = `
+                    <div class="error">
+                        <h3>✗ ${result.message}</h3>
+                        <div class="result-details">
+                            ${result.root ? `<p><strong>Last Estimate:</strong> ${result.root}</p>` : ''}
+                            ${result.error ? `<p><strong>Last Error:</strong> ${result.error}</p>` : ''}
+                            <p><strong>Iterations:</strong> ${result.iterations}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Display iterations table
+            if (result.data && result.data.length > 0) {
+                iterationsTable.innerHTML = '<h3>Iteration Details</h3>' + createIterationsTable(result.data, method);
+            } else {
+                iterationsTable.innerHTML = '';
+            }
+        }
+
+        function createIterationsTable(data, method) {
+            let headers = '';
+            let rows = '';
+            
+            // Determine headers based on method
+            if (['bisection', 'regula_falsi'].includes(method)) {
+                headers = '<th>Iter</th><th>a</th><th>b</th><th>c</th><th>f(c)</th><th>Error</th>';
+                data.forEach(row => {
+                    rows += `<tr>
+                        <td>${row.iteration}</td>
+                        <td>${row.a}</td>
+                        <td>${row.b}</td>
+                        <td>${row.c}</td>
+                        <td>${row.fc}</td>
+                        <td>${row.error}</td>
+                    </tr>`;
+                });
+            } else if (method === 'secant') {
+                headers = '<th>Iter</th><th>x</th><th>f(x)</th><th>Error</th>';
+                data.forEach(row => {
+                    rows += `<tr>
+                        <td>${row.iteration}</td>
+                        <td>${row.x}</td>
+                        <td>${row.fx}</td>
+                        <td>${row.error}</td>
+                    </tr>`;
+                });
+            } else if (['newton_raphson', 'modified_secant'].includes(method)) {
+                headers = '<th>Iter</th><th>x</th><th>f(x)</th><th>f\'(x)</th><th>Error</th>';
+                data.forEach(row => {
+                    rows += `<tr>
+                        <td>${row.iteration}</td>
+                        <td>${row.x}</td>
+                        <td>${row.fx}</td>
+                        <td>${row.dfx || row.dfx_approx}</td>
+                        <td>${row.error}</td>
+                    </tr>`;
+                });
+            } else if (method === 'fixed_point') {
+                headers = '<th>Iter</th><th>x</th><th>g(x)</th><th>Error</th>';
+                data.forEach(row => {
+                    rows += `<tr>
+                        <td>${row.iteration}</td>
+                        <td>${row.x}</td>
+                        <td>${row.gx}</td>
+                        <td>${row.error}</td>
+                    </tr>`;
+                });
+            }
+            
+            return `
+                <div class="table-wrapper">
+                    <table>
+                        <thead><tr>${headers}</tr></thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function resetForm() {
+            document.getElementById('solverForm').reset();
+            document.getElementById('methodParams').innerHTML = '';
+            document.getElementById('resultsSection').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

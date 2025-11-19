@@ -1,0 +1,18 @@
+Name: [Ebo Mofiyinfoluwa David]
+Matric Number: [22CG031849]
+
+Live URL: [Your deployed application URL]
+Example: https://zof-solver.onrender.com
+or: https://yourusername.pythonanywhere.com
+
+GitHub Repository: [Your GitHub repo URL]
+Example: https://github.com/yourusername/ZOF_Project
+
+---
+Deployment Platform Used: [Render/PythonAnywhere/Streamlit Cloud/Other]
+Date Deployed: [Date]
+
+Notes:
+- Ensure the live URL is accessible before submission
+- Test all six methods on the deployed version
+- Verify iteration tables display correctly
